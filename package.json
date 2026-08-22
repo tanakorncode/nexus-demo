@@ -1,0 +1,14 @@
+{
+  "name": "nexus-demo",
+  "version": "1.0.0",
+  "description": "Sandbox repo for demoing the nexus-pick-up-task flow end-to-end — not a real project.",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

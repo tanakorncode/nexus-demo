@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "nexus-mcp": {
+      "type": "stdio",
+      "command": "nexus-mcp",
+      "args": [],
+      "env": {
+        "NEXUS_API_URL": "http://localhost:3000"
+      }
+    }
+  }
+}
