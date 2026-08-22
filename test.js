@@ -9,6 +9,10 @@ const server = app.listen(0, async () => {
     const body = await get(port, "/");
     assert.strictEqual(body.message, "nexus-demo — sandbox for the nexus-pick-up-task flow");
     console.log("ok — GET /");
+
+    const health = await get(port, "/health");
+    assert.strictEqual(health.status, "ok");
+    console.log("ok — GET /health");
   } finally {
     server.close();
   }
