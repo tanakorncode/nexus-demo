@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Todo List</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; color: #1a1a1a; }
+  h1 { font-size: 1.4rem; }
+  form { display: flex; gap: 8px; margin-bottom: 16px; }
+  input[type="text"] { flex: 1; padding: 8px; font-size: 1rem; }
+  button { padding: 8px 14px; font-size: 1rem; cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: 0.5; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; }
+  li .delete-btn { background: none; border: none; color: #b00020; font-size: 1rem; cursor: pointer; }
+  .empty, .loading { color: #666; padding: 12px 0; }
+  .error { color: #b00020; background: #fdecea; border: 1px solid #f5c2c0; padding: 8px 12px; border-radius: 4px; margin-bottom: 12px; display: none; }
+  .error.visible { display: block; }
+</style>
+</head>
+<body>
+  <h1>Todo List</h1>
+
+  <div id="error" class="error" role="alert"></div>
+
+  <form id="add-form">
+    <input type="text" id="todo-input" placeholder="What needs doing?" autocomplete="off" />
+    <button type="submit" id="add-btn">Add</button>
+  </form>
+
+  <div id="status"></div>
+  <ul id="todo-list"></ul>
+
+  <script>
+    // Backend host/port — edit this if the API runs somewhere else.
+    // Matches server.js's default (PORT env var, falls back to 3001).
+    const API_BASE = "http://localhost:3001";
+
+    const listEl = document.getElementById("todo-list");
+    const statusEl = document.getElementById("status");
+    const errorEl = document.getElementById("error");
+    const formEl = document.getElementById("add-form");
+    const inputEl = document.getElementById("todo-input");
+    const addBtn = document.getElementById("add-btn");
+
+    function showError(message) {
+      errorEl.textContent = message;
+      errorEl.classList.add("visible");
+    }
+
+    function clearError() {
+      errorEl.textContent = "";
+      errorEl.classList.remove("visible");
+    }
+
+    function renderTodos(todos) {
+      listEl.innerHTML = "";
+
+      if (todos.length === 0) {
+        statusEl.textContent = "No todos yet";
+        statusEl.className = "empty";
+        return;
+      }
+
+      statusEl.textContent = "";
+      statusEl.className = "";
+
+      for (const todo of todos) {
+        listEl.appendChild(renderTodoItem(todo));
+      }
+    }
+
+    function renderTodoItem(todo) {
+      const li = document.createElement("li");
+      li.dataset.id = todo.id;
+
+      const text = document.createElement("span");
+      text.textContent = todo.text;
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "delete-btn";
+      deleteBtn.textContent = "Delete";
+      deleteBtn.addEventListener("click", () => deleteTodo(todo.id, li, deleteBtn));
+
+      li.appendChild(text);
+      li.appendChild(deleteBtn);
+      return li;
+    }
+
+    async function loadTodos() {
+      statusEl.textContent = "Loading...";
+      statusEl.className = "loading";
+      clearError();
+
+      try {
+        const res = await fetch(`${API_BASE}/todos`);
+        if (!res.ok) throw new Error(`GET /todos failed (${res.status})`);
+        const data = await res.json();
+        renderTodos(data.todos);
+      } catch (err) {
+        statusEl.textContent = "";
+        statusEl.className = "";
+        showError("Could not load todos, please refresh and try again.");
+      }
+    }
+
+    async function addTodo(text) {
+      addBtn.disabled = true;
+      try {
+        const res = await fetch(`${API_BASE}/todos`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+
+        if (!res.ok) throw new Error(`POST /todos failed (${res.status})`);
+
+        const todo = await res.json();
+        clearError();
+
+        if (statusEl.className === "empty") {
+          statusEl.textContent = "";
+          statusEl.className = "";
+        }
+        listEl.appendChild(renderTodoItem(todo));
+        inputEl.value = "";
+      } catch (err) {
+        showError("Could not add todo, please try again.");
+      } finally {
+        addBtn.disabled = false;
+      }
+    }
+
+    async function deleteTodo(id, li, deleteBtn) {
+      deleteBtn.disabled = true;
+      try {
+        const res = await fetch(`${API_BASE}/todos/${id}`, { method: "DELETE" });
+        if (!res.ok) throw new Error(`DELETE /todos/${id} failed (${res.status})`);
+
+        clearError();
+        li.remove();
+        if (listEl.children.length === 0) {
+          statusEl.textContent = "No todos yet";
+          statusEl.className = "empty";
+        }
+      } catch (err) {
+        showError("Could not delete todo, please try again.");
+      } finally {
+        deleteBtn.disabled = false;
+      }
+    }
+
+    formEl.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = inputEl.value.trim();
+      if (text.length === 0) {
+        return; // client-side guard: ignore empty/whitespace-only submissions
+      }
+      addTodo(text);
+    });
+
+    loadTodos();
+  </script>
+</body>
+</html>
