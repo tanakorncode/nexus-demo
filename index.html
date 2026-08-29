@@ -81,7 +81,7 @@
       deleteBtn.type = "button";
       deleteBtn.className = "delete-btn";
       deleteBtn.textContent = "Delete";
-      deleteBtn.addEventListener("click", () => deleteTodo(todo.id, li));
+      deleteBtn.addEventListener("click", () => deleteTodo(todo.id, li, deleteBtn));
 
       li.appendChild(text);
       li.appendChild(deleteBtn);
@@ -132,7 +132,8 @@
       }
     }
 
-    async function deleteTodo(id, li) {
+    async function deleteTodo(id, li, deleteBtn) {
+      deleteBtn.disabled = true;
       try {
         const res = await fetch(`${API_BASE}/todos/${id}`, { method: "DELETE" });
         if (!res.ok) throw new Error(`DELETE /todos/${id} failed (${res.status})`);
@@ -145,6 +146,8 @@
         }
       } catch (err) {
         showError("Could not delete todo, please try again.");
+      } finally {
+        deleteBtn.disabled = false;
       }
     }
 
