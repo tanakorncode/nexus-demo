@@ -35,6 +35,19 @@ const server = app.listen(0, async () => {
     assert.strictEqual(res.body.todos[0].id, createdId);
     console.log("ok — GET /todos includes newly created todo");
 
+    // GET /todos/:id with an existing id -> 200, returns the todo itself
+    res = await request(port, "GET", `/todos/${createdId}`);
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.id, createdId);
+    assert.strictEqual(res.body.text, "Buy milk");
+    console.log("ok — GET /todos/:id (existing) -> 200");
+
+    // GET /todos/:id with a non-existent id -> 404
+    res = await request(port, "GET", "/todos/does-not-exist");
+    assert.strictEqual(res.status, 404);
+    assert.ok(res.body.error);
+    console.log("ok — GET /todos/:id (non-existent) -> 404");
+
     // POST /todos with missing text -> 400, nothing created
     res = await request(port, "POST", "/todos", {});
     assert.strictEqual(res.status, 400);
